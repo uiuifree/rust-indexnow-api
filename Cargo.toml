@@ -1,20 +1,27 @@
 [package]
 name = "indexnow-api"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 
 authors = ["uiuifree"]
-description = "IndexNow API"
+description = "IndexNow API client for Rust: instantly notify Bing, Yandex, Naver, Seznam.cz and Yep about new, updated or deleted URLs (async, reqwest based)"
 license = "MIT"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-keywords = ["IndexNow", "SEO", "bing", "api"]
+readme = "README.md"
 
 repository = "https://github.com/uiuifree/rust-indexnow-api"
+homepage = "https://github.com/uiuifree/rust-indexnow-api"
+documentation = "https://docs.rs/indexnow-api"
+
+# crates.io allows up to 5 keywords and 5 categories
+keywords = ["indexnow", "seo", "bing", "yandex", "search-engine"]
+categories = ["web-programming", "api-bindings", "asynchronous"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [dependencies]
-reqwest = { version = "0.12", features = ["json"] }
-#urlencoding = { version = "2.1.0" }
-# Json
+reqwest = { version = "0.13", features = ["json"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 

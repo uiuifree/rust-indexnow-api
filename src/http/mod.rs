@@ -1,30 +1,59 @@
-use crate::error::GoogleApiError;
-use serde_json::json;
-use std::fmt::Debug;
+use crate::error::IndexNowError;
 
 #[derive(Default, Debug)]
 pub(crate) struct HttpClient {}
 
 impl HttpClient {
-
-    pub async fn post<U>(url: &str, params: U) -> Result<(), GoogleApiError>
+    pub async fn post<U>(url: &str, params: U) -> Result<(), IndexNowError>
     where
-        U: serde::Serialize + std::fmt::Debug,
+        U: serde::Serialize,
     {
         let response = reqwest::Client::new()
-            .post(format!("{}", url))
-            .header("Host", "api.indexnow.org");
-        let response = response.json(&json!(params)).send().await;
-        if let Err(err) = response {
-            return Err(GoogleApiError::Connection(err.to_string()));
-        }
-        let response = response.unwrap();
-        let status = response.status();
-        let value = response.text().await;
-        if status != 200 {
-            return Err(GoogleApiError::Connection(value.unwrap().to_string()));
-        }
+            .post(url)
+            .json(&params)
+            .send()
+            .await
+            .map_err(|err| IndexNowError::Connection(err.to_string()))?;
+        let status = response.status().as_u16();
+        let body = response
+            .text()
+            .await
+            .map_err(|err| IndexNowError::Connection(err.to_string()))?;
+        check_status(status, body)
+    }
+}
 
-        Ok(())
+/// IndexNow answers 200 (OK) or 202 (Accepted, key validation pending) on success.
+fn check_status(status: u16, body: String) -> Result<(), IndexNowError> {
+    match status {
+        200 | 202 => Ok(()),
+        code => Err(IndexNowError::Status { code, body }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ok_and_accepted_are_success() {
+        assert_eq!(check_status(200, String::new()), Ok(()));
+        assert_eq!(check_status(202, String::new()), Ok(()));
+    }
+
+    #[test]
+    fn other_status_returns_code_and_body() {
+        let err = check_status(422, "Invalid URL".to_string()).unwrap_err();
+        assert_eq!(
+            err,
+            IndexNowError::Status {
+                code: 422,
+                body: "Invalid URL".to_string()
+            }
+        );
+        assert_eq!(
+            err.to_string(),
+            "IndexNow API returned status 422: Invalid URL"
+        );
     }
 }

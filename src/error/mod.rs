@@ -1,21 +1,42 @@
-use std::fmt::{Debug, Formatter};
+use std::fmt::{Debug, Display, Formatter};
 
-pub enum GoogleApiError {
+/// Error returned by [`IndexNowApi::send_urls`](crate::IndexNowApi::send_urls).
+///
+/// Implements [`std::error::Error`], so it works with `?` in functions that
+/// return `Result<(), Box<dyn std::error::Error>>`.
+#[derive(Clone, PartialEq, Eq)]
+pub enum IndexNowError {
+    /// The request could not be sent (DNS, TLS, timeout, ...) or the response
+    /// body could not be read. Holds the transport error message.
     Connection(String),
-    Status(u8),
+    /// The search engine answered with a status other than 200 or 202.
+    Status {
+        /// HTTP status code, e.g. 400, 403, 422, 429.
+        code: u16,
+        /// Response body as returned by the endpoint.
+        body: String,
+    },
 }
 
-impl GoogleApiError {
-    pub fn to_string(&self) -> String {
+impl Display for IndexNowError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            GoogleApiError::Connection(e) => e.to_string(),
-            GoogleApiError::Status(e) => format!("Google API returned status code: {}", e)
+            IndexNowError::Connection(e) => f.write_str(e),
+            IndexNowError::Status { code, body } => {
+                write!(f, "IndexNow API returned status {}: {}", code, body)
+            }
         }
     }
 }
 
-impl Debug for GoogleApiError {
+impl Debug for IndexNowError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.to_string().as_str())
+        Display::fmt(self, f)
     }
 }
+
+impl std::error::Error for IndexNowError {}
+
+/// Former name of [`IndexNowError`], kept so 1.0 code keeps compiling.
+#[deprecated(since = "1.1.0", note = "renamed to `IndexNowError`")]
+pub type GoogleApiError = IndexNowError;
